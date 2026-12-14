@@ -13,6 +13,10 @@ Use somente dados fictícios.
 
 `audit_logs` guarda quem agiu, a ação e os nomes dos campos alterados. Nome, e-mail, telefone e documento de clientes não entram nos registros.
 
+## Mercado Pago
+
+O gateway recebe só o valor e um identificador interno. O pagador enviado é fictício e fixo.
+
 ## Permissões
 
 Qualquer conta ativa consulta clientes, produtos e cobranças. Só operator e administrator criam ou alteram.

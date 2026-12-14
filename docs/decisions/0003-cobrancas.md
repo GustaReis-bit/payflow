@@ -16,7 +16,7 @@ Guardar essa situação exigiria uma tarefa diária, e a lista ficaria errada se
 
 ## Ninguém marca uma cobrança como paga
 
-A situação `paid` existe no banco, mas nenhuma rota a define. Só a confirmação do gateway fará isso.
+A situação `paid` existe no banco, mas nenhuma rota permite escolhê-la. Só a confirmação do gateway a define (ver [0004](0004-pix-em-sandbox.md)).
 
 ## Cancelamento em um único comando
 
