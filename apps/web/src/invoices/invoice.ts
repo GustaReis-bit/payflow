@@ -12,6 +12,11 @@ export interface Invoice {
 
 export interface InvoiceDetail extends Invoice {
   items: { productId: string; name: string; unitPriceCents: number; quantity: number }[];
+  pix: {
+    status: 'pending' | 'approved' | 'canceled' | 'expired' | 'failed';
+    qrCode: string | null;
+    expiresAt: string | null;
+  } | null;
   history: { id: string; action: string; actorName: string | null; createdAt: string }[];
 }
 

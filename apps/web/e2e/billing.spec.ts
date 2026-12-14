@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Usa a API e o banco de testes reais (ver apps/api/test/e2e-server.js).
+const API = 'http://localhost:3100';
 const password = 'senha-de-teste';
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 
@@ -68,6 +69,11 @@ test('cadastra cliente e produto, cria a cobrança e cancela', async ({ page }) 
   await expect(page.getByText('Aguardando pagamento')).toBeVisible();
   await noSidewaysScroll(page);
 
+  await page.getByRole('button', { name: 'Gerar PIX' }).click();
+  await expect(page.getByRole('img', { name: 'QR Code do PIX de teste' })).toBeVisible();
+  await expect(page.getByRole('timer')).toHaveText(/^(60:00|59:\d\d)$/);
+  await noSidewaysScroll(page);
+
   // Esc fecha a confirmação sem cancelar nada.
   await page.getByRole('button', { name: 'Cancelar cobrança' }).click();
   await page.keyboard.press('Escape');
@@ -78,12 +84,49 @@ test('cadastra cliente e produto, cria a cobrança e cancela', async ({ page }) 
   await expect(page.getByText('Cobrança cancelada')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancelar cobrança' })).toHaveCount(0);
 
+  await expect(page.getByRole('img', { name: 'QR Code do PIX de teste' })).toHaveCount(0);
+
   const title = await heading(page).innerText();
   await page.getByRole('link', { name: 'Cobranças' }).click();
   await page.getByRole('button', { name: 'Canceladas' }).click();
   await expect(page.getByRole('link', { name: title, exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Pendentes' }).click();
   await expect(page.getByRole('link', { name: title, exact: true })).toHaveCount(0);
+});
+
+test('a tela confirma o pagamento sozinha quando o PIX é pago', async ({ page }) => {
+  const id = Date.now();
+  // Divide os cookies com a página, que já abre com a sessão iniciada.
+  const { request } = page;
+  const login = await request.post(`${API}/auth/login`, {
+    data: { email: 'admin@example.com', password },
+  });
+  const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+  const create = async (path: string, data: object) =>
+    (await request.post(`${API}${path}`, { headers, data })).json();
+  const customer = await create('/customers', {
+    name: `Oficina ${id}`,
+    email: `oficina-${id}@example.com`,
+    document: '529.982.247-25',
+  });
+  const product = await create('/products', { name: `Revisão ${id}`, priceCents: 5000 });
+  const invoice = await create('/invoices', {
+    customerId: customer.id,
+    dueAt: '2100-01-01',
+    items: [{ productId: product.id, quantity: 1 }],
+  });
+
+  await page.goto(`/cobrancas/${invoice.id}`);
+  await page.getByRole('button', { name: 'Gerar PIX' }).click();
+  const code = await page.getByLabel('Código PIX copia e cola').inputValue();
+
+  await request.post(`http://127.0.0.1:3101/__pay/${code.replace('PIX-DE-TESTE-', '')}`);
+  await expect(page.getByRole('heading', { name: 'Pagamento confirmado', level: 2 })).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(page.getByText('Paga', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cancelar cobrança' })).toHaveCount(0);
+  await noSidewaysScroll(page);
 });
 
 test('leitor consulta, mas não vê ações de mudança', async ({ page }) => {
