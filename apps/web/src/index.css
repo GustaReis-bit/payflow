@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  --color-canvas: #0c1714;
+  --color-surface: #13221d;
+  --color-line: #2b423a;
+  --color-ink: #eef5ef;
+  --color-muted: #9db5aa;
+
+  --color-up: #7ce0b3;
+  --color-down: #ff8a75;
+  --color-sandbox: #f4b942;
+
+  --animate-flow: flow 1.6s linear infinite;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-sandbox outline-2 outline-offset-4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-flow {
+    animation: none;
+  }
+}
