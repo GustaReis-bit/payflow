@@ -1,0 +1,22 @@
+import { z } from 'zod';
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  API_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  WEB_ORIGIN: z.url({ protocol: /^https?$/ }).transform((url) => new URL(url).origin),
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+});
+
+export type Env = z.infer<typeof schema>;
+
+/** Token de injeção das variáveis de ambiente já validadas. */
+export const ENV = Symbol('ENV');
+
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const result = schema.safeParse(source);
+  if (result.success) return result.data;
+  // Só o nome da variável e o motivo: o valor pode conter senha.
+  const problems = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+  throw new Error(`Variáveis de ambiente inválidas (veja .env.example)\n${problems.join('\n')}`);
+}

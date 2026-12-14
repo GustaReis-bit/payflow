@@ -1,0 +1,10 @@
+// Os modelos entram a partir da Fase 2, cada um com a sua migration.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
