@@ -8,6 +8,7 @@ import { recordAudit } from '../audit/audit.js';
 import { toDate, toDay, today } from '../common/dates.js';
 import { PAGE_SIZE, pageArgs, type Page } from '../common/pagination.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { PaymentsService } from '../payments/payments.service.js';
 import type { Invoice, Prisma } from '../generated/prisma/client.js';
 import type {
   CreateInvoiceInput,
@@ -41,7 +42,10 @@ function statusFilter(status: DisplayStatus | undefined): Prisma.InvoiceWhereInp
 
 @Injectable()
 export class InvoicesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly payments: PaymentsService,
+  ) {}
 
   async list({ page, status, customerId }: ListInvoicesQuery): Promise<Page<InvoiceView>> {
     const where = { ...statusFilter(status), customerId };
@@ -60,7 +64,11 @@ export class InvoicesService {
   async get(id: string): Promise<InvoiceDetailView> {
     const invoice = await this.prisma.invoice.findUnique({
       where: { id },
-      include: { customer, items: { orderBy: { id: 'asc' } } },
+      include: {
+        customer,
+        items: { orderBy: { id: 'asc' } },
+        payments: { orderBy: { id: 'desc' }, take: 1 },
+      },
     });
     if (!invoice) throw new NotFoundException('Cobrança não encontrada');
     const history = await this.prisma.auditLog.findMany({
@@ -68,8 +76,16 @@ export class InvoicesService {
       include: { actor: { select: { name: true } } },
       orderBy: { id: 'asc' },
     });
+    const pix = invoice.payments[0];
     return {
       ...toView(invoice),
+      pix: pix
+        ? {
+            status: pix.status,
+            qrCode: pix.status === 'pending' ? pix.qrCode : null,
+            expiresAt: pix.expiresAt?.toISOString() ?? null,
+          }
+        : null,
       items: invoice.items.map(({ productId, name, unitPriceCents, quantity }) => ({
         productId,
         name,
@@ -123,12 +139,17 @@ export class InvoicesService {
   }
 
   async cancel(id: string, actorUserId: string): Promise<InvoiceDetailView> {
+    // Primeiro no gateway: uma cobrança cancelada não pode continuar com um PIX pagável.
+    await this.payments.closeOpen(id);
     await this.prisma.$transaction(async (tx) => {
       // A condição no próprio UPDATE impede cancelar uma cobrança que acabou de mudar.
       const { count } = await tx.invoice.updateMany({
         where: { id, status: 'pending' },
         data: { status: 'canceled' },
       });
+      if (await tx.payment.findFirst({ where: { invoiceId: id, status: 'pending' } })) {
+        throw new ConflictException('Um PIX acabou de ser gerado. Tente cancelar de novo');
+      }
       if (count === 0) {
         const exists = await tx.invoice.findUnique({ where: { id } });
         if (!exists) throw new NotFoundException('Cobrança não encontrada');

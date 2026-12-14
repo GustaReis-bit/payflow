@@ -4,7 +4,7 @@ Projeto de portfólio: gestão de clientes, cobranças e pagamentos com gateway 
 
 > **Ambiente de testes (sandbox).** O projeto usa dados fictícios e não processa pagamentos reais. Ele não é um produto comercial nem está pronto para operação financeira.
 
-![Cobrança vencida, com os itens e o histórico em linha do tempo](docs/images/cobranca.png)
+![Cobrança com o QR Code do PIX de teste e o histórico em linha do tempo](docs/images/pix.png)
 
 ## O que já funciona
 
@@ -13,8 +13,11 @@ Projeto de portfólio: gestão de clientes, cobranças e pagamentos com gateway 
 - **Clientes:** cadastro com CPF ou CNPJ criptografado, busca e arquivamento.
 - **Produtos:** preço em reais, com opção de desativar.
 - **Cobranças:** total calculado pela API, filtro por situação e histórico de cada ação.
+- **PIX em sandbox:** QR Code, código copia e cola e confirmação automática. Até agora foi testado com um Mercado Pago simulado; falta validar no sandbox real.
 - **API documentada:** Swagger, validação de entrada, CORS restrito e limite de tentativas no login.
 - **Status ao vivo:** página animada que mostra se a API, o Postgres e o Redis respondem.
+
+![Cobrança vencida, com os itens e o histórico](docs/images/cobranca.png)
 
 ![Tela de login](docs/images/entrar.png)
 
@@ -39,6 +42,8 @@ Edite o `.env` antes de continuar:
 - Preencha `DOCUMENT_ENCRYPTION_KEY` com outro resultado de `openssl rand -hex 32`.
 - Preencha `ADMIN_NAME`, `ADMIN_EMAIL` e `ADMIN_PASSWORD` com os dados do primeiro administrator.
 
+O `MERCADO_PAGO_ACCESS_TOKEN` é opcional. Veja [como configurar o PIX](#pix-em-sandbox-opcional).
+
 > **Guarde uma cópia da `DOCUMENT_ENCRYPTION_KEY`.** Ela cifra os documentos dos clientes. Se você perder ou trocar a chave, os documentos já salvos não podem ser recuperados.
 
 Depois suba o banco, crie as tabelas e o administrator, e inicie o projeto:
@@ -50,7 +55,7 @@ pnpm admin:create
 pnpm dev
 ```
 
-Já tinha o projeto de uma fase anterior? Acrescente a `DOCUMENT_ENCRYPTION_KEY` ao seu `.env` e rode `pnpm install` e `pnpm db:migrate`.
+Já tinha o projeto de uma fase anterior? Compare o seu `.env` com o `.env.example`, preencha o que faltar e rode `pnpm install` e `pnpm db:migrate`.
 
 Se o Node foi instalado pelo `apt`, use `sudo corepack enable pnpm`.
 
@@ -63,12 +68,20 @@ Se o Node foi instalado pelo `apt`, use `sudo corepack enable pnpm`.
 
 O Postgres usa a porta 5433 e o Redis a 6380, para não conflitar com instalações locais. Para ver a página reagir a uma queda, rode `docker compose stop redis`, abra http://localhost:5173/status e depois rode `docker compose start redis`.
 
+## PIX em sandbox (opcional)
+
+1. Entre em [Suas integrações](https://www.mercadopago.com.br/developers/panel/app), no Mercado Pago Developers, e crie uma aplicação com Checkout Transparente e a API Orders.
+2. Copie o Access Token das credenciais **de teste** para `MERCADO_PAGO_ACCESS_TOKEN`, no `.env`.
+3. Reinicie o `pnpm dev`, abra uma cobrança pendente e clique em **Gerar PIX**.
+
+> **Nunca use o token de produção.** Ele tem o mesmo prefixo (`APP_USR`) do token de teste. A API cancela e bloqueia o PIX quando a resposta não traz um link de sandbox, mas essa checagem é uma segunda barreira.
+
 ## Comandos
 
 | Comando                 | O que faz                                           |
 | ----------------------- | --------------------------------------------------- |
 | `pnpm dev`              | Sobe a API e a interface com recarga automática     |
-| `pnpm db:migrate`       | Aplica as migrations pendentes                      |
+| `pnpm db:migrate`       | Aplica as migrations e atualiza o cliente do Prisma |
 | `pnpm admin:create`     | Cria o administrator definido no `.env`             |
 | `pnpm lint`             | Verifica o código com ESLint                        |
 | `pnpm format`           | Formata com Prettier                                |
@@ -90,14 +103,14 @@ apps/web    Interface React
 docs        Arquitetura e decisões técnicas
 ```
 
-Veja a [arquitetura](docs/architecture/visao-geral.md), a [segurança da autenticação](docs/security/autenticacao.md), a [proteção dos dados de clientes](docs/security/dados-de-clientes.md) e as decisões da [fundação](docs/decisions/0001-fundacao.md), da [autenticação](docs/decisions/0002-autenticacao.md) e das [cobranças](docs/decisions/0003-cobrancas.md).
+Veja a [arquitetura](docs/architecture/visao-geral.md), a [segurança da autenticação](docs/security/autenticacao.md), a [proteção dos dados de clientes](docs/security/dados-de-clientes.md) e as decisões da [fundação](docs/decisions/0001-fundacao.md), da [autenticação](docs/decisions/0002-autenticacao.md), das [cobranças](docs/decisions/0003-cobrancas.md) e do [PIX](docs/decisions/0004-pix-em-sandbox.md).
 
 ## Roadmap
 
 1. Fundação (concluída)
 2. Autenticação e papéis (concluída)
-3. **Clientes, produtos e cobranças** (esta fase)
-4. Gateway de pagamento em sandbox (PIX primeiro)
+3. Clientes, produtos e cobranças (concluída)
+4. **Gateway de pagamento em sandbox, com PIX** (esta fase)
 5. Webhooks com fila
 6. Dashboard
 7. Qualidade, segurança e acessibilidade

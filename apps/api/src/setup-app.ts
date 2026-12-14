@@ -18,7 +18,7 @@ export function setupApp(app: INestApplication): void {
   const document = new DocumentBuilder()
     .setTitle('PayFlow API')
     .setDescription('Projeto de portfólio. Ambiente de testes: nenhum pagamento real é processado.')
-    .setVersion('0.3.0')
+    .setVersion('0.4.0')
     .addBearerAuth()
     .build();
   SwaggerModule.setup('docs', app, () => SwaggerModule.createDocument(app, document));

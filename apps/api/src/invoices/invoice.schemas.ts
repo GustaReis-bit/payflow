@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { today } from '../common/dates.js';
+import { PaymentStatus } from '../generated/prisma/enums.js';
 import { idSchema, pageOf, pageSchema } from '../common/pagination.js';
 
 const displayStatus = z.enum(['pending', 'overdue', 'paid', 'canceled'], 'Situação inválida');
@@ -58,6 +59,14 @@ export const invoiceDetailSchema = invoiceSchema.extend({
       quantity: z.int(),
     }),
   ),
+  /** O PIX mais recente da cobrança. */
+  pix: z
+    .object({
+      status: z.enum(PaymentStatus),
+      qrCode: z.string().nullable().meta({ description: 'Só enquanto o PIX está aberto' }),
+      expiresAt: z.iso.datetime().nullable(),
+    })
+    .nullable(),
   history: z.array(
     z.object({
       id: z.uuid(),

@@ -4,6 +4,9 @@ import type { InvoiceDetail } from './invoice';
 
 const actionLabel: Record<string, string> = {
   'invoice.created': 'Cobrança criada',
+  'invoice.pix_created': 'PIX de teste gerado',
+  'invoice.pix_expired': 'PIX expirou',
+  'invoice.paid': 'Pagamento confirmado',
   'invoice.canceled': 'Cobrança cancelada',
 };
 
@@ -18,7 +21,9 @@ function stepsOf({ history, status, dueAt }: InvoiceDetail): Step[] {
   const steps: Step[] = history.map(({ id, action, actorName, createdAt }) => ({
     key: id,
     title: actionLabel[action] ?? action,
-    detail: `${formatDateTime(createdAt)}, por ${actorName ?? 'sistema'}`,
+    detail: actorName
+      ? `${formatDateTime(createdAt)}, por ${actorName}`
+      : formatDateTime(createdAt),
     tone: 'done',
   }));
   if (status === 'overdue') {

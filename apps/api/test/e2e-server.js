@@ -1,9 +1,12 @@
 import { spawnSync } from 'node:child_process';
+import { FakeMercadoPago } from './fake-mercado-pago.ts';
 import prepareTestDatabase from './global-setup.js';
 
 // API real para os testes do Playwright, no banco de testes e longe das portas de desenvolvimento.
 prepareTestDatabase();
 Object.assign(process.env, {
+  MERCADO_PAGO_API_URL: await new FakeMercadoPago().listen(3101),
+  MERCADO_PAGO_ACCESS_TOKEN: 'token-do-gateway-simulado',
   API_PORT: '3100',
   WEB_ORIGIN: 'http://localhost:4173',
   ADMIN_NAME: 'Admin de Teste',

@@ -1,7 +1,8 @@
 import type { Prisma } from '../generated/prisma/client.js';
 
 interface AuditEntry {
-  actorUserId: string;
+  /** Ausente quando a ação vem do próprio sistema. */
+  actorUserId?: string;
   action:
     | 'user.updated'
     | 'customer.created'
@@ -9,7 +10,10 @@ interface AuditEntry {
     | 'product.created'
     | 'product.updated'
     | 'invoice.created'
-    | 'invoice.canceled';
+    | 'invoice.canceled'
+    | 'invoice.pix_created'
+    | 'invoice.pix_expired'
+    | 'invoice.paid';
   targetId: string;
   /** Nunca inclua dados pessoais: registre quais campos mudaram, não os valores. */
   metadata?: Prisma.InputJsonObject;

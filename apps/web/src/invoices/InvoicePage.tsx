@@ -8,6 +8,7 @@ import { formatDay, formatMoney } from '../format';
 import { useResource } from '../use-resource';
 import { useSubmit } from '../use-submit';
 import type { InvoiceDetail } from './invoice';
+import { PixPanel } from './PixPanel';
 import { StatusTag } from './StatusTag';
 import { Timeline } from './Timeline';
 
@@ -46,33 +47,36 @@ export function InvoicePage() {
         }
       />
       <div className="mt-10 grid items-start gap-x-16 gap-y-12 lg:grid-cols-[1fr_20rem]">
-        <section aria-label="Itens" className="bg-surface border-line rounded-lg border">
-          <div className="flex flex-wrap items-center justify-between gap-4 p-6">
-            <p className="text-4xl font-bold tracking-tight tabular-nums wrap-anywhere">
-              {formatMoney(invoice.amountCents)}
-            </p>
-            <StatusTag status={invoice.status} />
-          </div>
-          <ul className="border-line border-t border-dashed px-6">
-            {invoice.items.map((item) => (
-              <li
-                key={item.productId}
-                className="border-line flex flex-wrap justify-between gap-x-6 gap-y-1 border-b border-dashed py-4"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium wrap-anywhere">{item.name}</p>
-                  <p className="text-muted text-sm tabular-nums">
-                    {item.quantity} × {formatMoney(item.unitPriceCents)}
+        <div className="min-w-0 space-y-6">
+          <section aria-label="Itens" className="bg-surface border-line rounded-lg border">
+            <div className="flex flex-wrap items-center justify-between gap-4 p-6">
+              <p className="text-4xl font-bold tracking-tight tabular-nums wrap-anywhere">
+                {formatMoney(invoice.amountCents)}
+              </p>
+              <StatusTag status={invoice.status} />
+            </div>
+            <ul className="border-line border-t border-dashed px-6">
+              {invoice.items.map((item) => (
+                <li
+                  key={item.productId}
+                  className="border-line flex flex-wrap justify-between gap-x-6 gap-y-1 border-b border-dashed py-4"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium wrap-anywhere">{item.name}</p>
+                    <p className="text-muted text-sm tabular-nums">
+                      {item.quantity} × {formatMoney(item.unitPriceCents)}
+                    </p>
+                  </div>
+                  <p className="ml-auto tabular-nums">
+                    {formatMoney(item.unitPriceCents * item.quantity)}
                   </p>
-                </div>
-                <p className="ml-auto tabular-nums">
-                  {formatMoney(item.unitPriceCents * item.quantity)}
-                </p>
-              </li>
-            ))}
-          </ul>
-          <p className="text-muted p-6">Vencimento em {formatDay(invoice.dueAt)}</p>
-        </section>
+                </li>
+              ))}
+            </ul>
+            <p className="text-muted p-6">Vencimento em {formatDay(invoice.dueAt)}</p>
+          </section>
+          <PixPanel invoice={invoice} onChange={setData} />
+        </div>
         <section aria-labelledby="historico">
           <h2 id="historico" className="text-2xl font-semibold">
             Histórico

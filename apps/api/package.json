@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js src",
     "test:integration": "node --env-file-if-exists=../../.env --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.integration.config.js",
-    "db:migrate": "prisma migrate deploy",
+    "db:migrate": "prisma migrate deploy && prisma generate",
     "admin:create": "nest build && node --env-file=../../.env dist/create-admin.js",
     "start:e2e": "nest build && node --env-file-if-exists=../../.env test/e2e-server.js"
   },
