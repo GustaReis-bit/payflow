@@ -1,4 +1,5 @@
-import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { recordAudit } from '../audit/audit.js';
 import { hashPassword } from '../auth/password.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -12,8 +13,6 @@ import {
 
 @Injectable()
 export class UsersService {
-  private readonly logger = new Logger(UsersService.name);
-
   constructor(private readonly prisma: PrismaService) {}
 
   findActive(id: string): Promise<PublicUser | null> {
@@ -47,7 +46,7 @@ export class UsersService {
   }
 
   async update(id: string, data: UpdateUserInput, actorId: string): Promise<PublicUser> {
-    const updated = await this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
       // O bloqueio faz duas alterações simultâneas passarem uma de cada vez por esta regra.
       const admins = await tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM users WHERE role = 'administrator' AND status = 'active'
@@ -66,15 +65,18 @@ export class UsersService {
           data: { revokedAt: new Date() },
         });
       }
-      return tx.user.update({ where: { id }, data: next, select: publicUserSelect });
+      const updated = await tx.user.update({
+        where: { id },
+        data: next,
+        select: publicUserSelect,
+      });
+      await recordAudit(tx, {
+        actorUserId: actorId,
+        action: 'user.updated',
+        targetId: id,
+        metadata: { from: { role: user.role, status: user.status }, to: next },
+      });
+      return updated;
     });
-    this.logger.log({
-      event: 'user.updated',
-      actorId,
-      userId: id,
-      role: updated.role,
-      status: updated.status,
-    });
-    return updated;
   }
 }

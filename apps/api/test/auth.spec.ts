@@ -1,25 +1,11 @@
 import 'reflect-metadata';
-import { Logger, type INestApplication } from '@nestjs/common';
+import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Test } from '@nestjs/testing';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import request from 'supertest';
-import { AppModule } from '../src/app.module.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import type { Role } from '../src/generated/prisma/enums.js';
-import { setupApp } from '../src/setup-app.js';
 import { UsersService } from '../src/users/users.service.js';
-
-const password = 'senha-de-teste';
-
-async function startApp({ throttle }: { throttle: boolean }): Promise<INestApplication> {
-  Logger.overrideLogger(false);
-  const builder = Test.createTestingModule({ imports: [AppModule] });
-  if (!throttle) builder.overrideGuard(ThrottlerGuard).useValue({ canActivate: () => true });
-  const app = (await builder.compile()).createNestApplication();
-  setupApp(app);
-  return app.init();
-}
+import { password, resetDatabase, startApp } from './support.js';
 
 describe('Autenticação e papéis', () => {
   let app: INestApplication;
@@ -31,9 +17,7 @@ describe('Autenticação e papéis', () => {
   });
 
   beforeEach(async () => {
-    const [db] = await prisma.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`;
-    if (db?.name !== 'payflow_test') throw new Error('Recusado: este não é o banco de testes');
-    await prisma.user.deleteMany();
+    await resetDatabase(prisma);
   });
 
   afterAll(() => app?.close());
@@ -211,6 +195,7 @@ describe('Autenticação e papéis', () => {
       // O segundo recebe 409 (último administrator) ou 403 (já perdeu o papel), conforme a ordem.
       expect(responses.filter((r) => r.status === 200)).toHaveLength(1);
       expect(await prisma.user.count({ where: { role: 'administrator' } })).toBe(1);
+      expect(await prisma.auditLog.count({ where: { action: 'user.updated' } })).toBe(1);
     });
   });
 });
