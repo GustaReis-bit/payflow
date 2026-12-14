@@ -10,6 +10,10 @@ const schema = z.object({
   DOCUMENT_ENCRYPTION_KEY: z
     .string()
     .regex(/^[0-9a-f]{64}$/i, 'use 64 caracteres hexadecimais (openssl rand -hex 32)'),
+  // Opcional: sem ele a API sobe normalmente e só o PIX fica indisponível.
+  MERCADO_PAGO_ACCESS_TOKEN: z.string().trim().default(''),
+  /** Só os testes mudam este endereço, para usar um Mercado Pago simulado. */
+  MERCADO_PAGO_API_URL: z.url({ protocol: /^https?$/ }).default('https://api.mercadopago.com'),
 });
 
 export type Env = z.infer<typeof schema>;

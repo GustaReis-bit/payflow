@@ -31,6 +31,14 @@ enum InvoiceStatus {
   canceled
 }
 
+enum PaymentStatus {
+  pending
+  approved
+  canceled
+  expired
+  failed
+}
+
 model User {
   id            String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
   name          String
@@ -106,6 +114,7 @@ model Invoice {
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
   customer    Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
   items       InvoiceItem[]
+  payments    Payment[]
 
   @@index([customerId])
   @@index([status, dueAt])
@@ -126,6 +135,27 @@ model InvoiceItem {
   @@unique([invoiceId, productId])
   @@index([productId])
   @@map("invoice_items")
+}
+
+/// Cada tentativa de PIX. O id também é a referência e a chave de idempotência no gateway.
+/// Um índice parcial, escrito na migration, permite só um pagamento aberto por cobrança.
+model Payment {
+  id             String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  invoiceId      String        @map("invoice_id") @db.Uuid
+  amountCents    BigInt        @map("amount_cents")
+  status         PaymentStatus @default(pending)
+  /// Nulo enquanto o gateway não confirmou a criação.
+  gatewayOrderId String?       @unique @map("gateway_order_id")
+  /// Código "copia e cola"; o QR Code é desenhado a partir dele.
+  qrCode         String?       @map("qr_code")
+  expiresAt      DateTime?     @map("expires_at") @db.Timestamptz(3)
+  paidAt         DateTime?     @map("paid_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  invoice        Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@map("payments")
 }
 
 model AuditLog {

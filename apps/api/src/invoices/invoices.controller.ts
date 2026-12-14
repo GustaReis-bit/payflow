@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import {
+  ApiBadGatewayResponse,
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
@@ -7,10 +8,12 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../auth/access.js';
 import { idSchema, type Page } from '../common/pagination.js';
+import { PaymentsService } from '../payments/payments.service.js';
 import type { PublicUser } from '../users/user.schemas.js';
 import {
   createInvoiceSchema,
@@ -28,7 +31,10 @@ import { InvoicesService } from './invoices.service.js';
 @ApiBearerAuth()
 @Controller('invoices')
 export class InvoicesController {
-  constructor(private readonly invoices: InvoicesService) {}
+  constructor(
+    private readonly invoices: InvoicesService,
+    private readonly payments: PaymentsService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Lista cobranças, com filtro por situação e cliente' })
@@ -57,6 +63,35 @@ export class InvoicesController {
     @CurrentUser() user: PublicUser,
   ): Promise<InvoiceDetailView> {
     return this.invoices.create(input, user.id);
+  }
+
+  @Post(':id/pix')
+  @HttpCode(200)
+  @Roles('administrator', 'operator')
+  @ApiOperation({ summary: 'Gera o PIX de teste da cobrança, ou mantém o que está aberto' })
+  @ApiOkResponse({ standardSchema: invoiceDetailSchema })
+  @ApiNotFoundResponse({ description: 'Cobrança não encontrada' })
+  @ApiConflictResponse({ description: 'A cobrança não está mais em aberto' })
+  @ApiBadGatewayResponse({ description: 'O Mercado Pago recusou ou não respondeu' })
+  @ApiServiceUnavailableResponse({ description: 'O PIX não foi configurado' })
+  async createPix(
+    @Param('id', { schema: idSchema }) id: string,
+    @CurrentUser() user: PublicUser,
+  ): Promise<InvoiceDetailView> {
+    await this.payments.createPix(id, user.id);
+    return this.invoices.get(id);
+  }
+
+  @Post(':id/pix/refresh')
+  @HttpCode(200)
+  @Roles('administrator', 'operator')
+  @ApiOperation({ summary: 'Consulta o Mercado Pago e atualiza a situação do PIX aberto' })
+  @ApiOkResponse({ standardSchema: invoiceDetailSchema })
+  @ApiNotFoundResponse({ description: 'Cobrança não encontrada' })
+  @ApiBadGatewayResponse({ description: 'O Mercado Pago não respondeu' })
+  async refreshPix(@Param('id', { schema: idSchema }) id: string): Promise<InvoiceDetailView> {
+    await this.payments.refresh(id);
+    return this.invoices.get(id);
   }
 
   @Post(':id/cancel')
