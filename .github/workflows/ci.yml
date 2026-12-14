@@ -34,6 +34,7 @@ jobs:
       - name: Testes de integração com Postgres e Redis reais
         run: |
           cp .env.example .env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
           docker compose up -d --wait
           pnpm test:integration
       - name: Testes de interface

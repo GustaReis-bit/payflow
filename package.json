@@ -15,7 +15,9 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "test:integration": "pnpm --filter @payflow/api test:integration",
-    "test:e2e": "pnpm --filter @payflow/web test:e2e"
+    "test:e2e": "pnpm --filter @payflow/web test:e2e",
+    "db:migrate": "pnpm --filter @payflow/api db:migrate",
+    "admin:create": "pnpm --filter @payflow/api admin:create"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

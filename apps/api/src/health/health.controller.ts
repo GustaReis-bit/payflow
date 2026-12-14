@@ -6,11 +6,13 @@ import {
   HealthIndicatorService,
   type HealthIndicatorResult,
 } from '@nestjs/terminus';
+import { Public } from '../auth/access.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { RedisService } from '../redis/redis.service.js';
 
 const CHECK_TIMEOUT_MS = 2500;
 
+@Public()
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
