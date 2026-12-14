@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+apps/api/src/generated/
+
+# Segredos: só o .env.example é versionado
+.env
+.env.*
+!.env.example
+
+test-results/
+playwright-report/
+*.log
+.DS_Store
