@@ -1,9 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { SandboxBanner } from './components/SandboxBanner';
-import { ServiceNode } from './components/ServiceNode';
-import { Wire } from './components/Wire';
-import { API_URL, type Snapshot } from './health/check-health';
-import { useHealth } from './health/use-health';
+import { Link } from 'react-router';
+import { API_URL } from '../api';
+import { Button } from '../components/Button';
+import { ServiceNode } from '../components/ServiceNode';
+import { Wire } from '../components/Wire';
+import type { Snapshot } from '../health/check-health';
+import { useHealth } from '../health/use-health';
 
 function describe(snapshot: Snapshot | undefined): { title: string; detail: string } {
   if (!snapshot) return { title: 'Verificando os serviços', detail: 'Consultando a API.' };
@@ -34,10 +36,12 @@ export function StatusPage() {
   const api = snapshot?.api.status ?? 'checking';
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <SandboxBanner />
+    <div className="flex flex-1 flex-col">
+      <title>Status do ambiente · PayFlow</title>
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5">
-        <p className="text-xl font-bold tracking-tight">PayFlow</p>
+        <Link to="/" className="text-xl font-bold tracking-tight">
+          PayFlow
+        </Link>
         <a
           href={`${API_URL}/docs`}
           className="decoration-line hover:decoration-ink py-2 underline decoration-2 underline-offset-4 transition-colors"
@@ -66,15 +70,9 @@ export function StatusPage() {
           </div>
 
           <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.96 }}
-              onClick={() => void refresh()}
-              aria-disabled={isChecking}
-              className="bg-ink text-canvas hover:bg-up cursor-pointer rounded-lg px-5 py-3 font-semibold transition-colors"
-            >
+            <Button onClick={() => void refresh()} aria-disabled={isChecking}>
               Verificar agora
-            </motion.button>
+            </Button>
             <p className="text-muted font-mono text-sm tabular-nums">
               {latest
                 ? `Última leitura ${latest.at.toLocaleTimeString('pt-BR')}`

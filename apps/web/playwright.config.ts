@@ -7,11 +7,19 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4173', locale: 'pt-BR' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'celular', use: { ...devices['Pixel 7'] } },
+    // A autenticação roda só uma vez, porque a API aceita 10 tentativas por minuto.
+    { name: 'celular', use: { ...devices['Pixel 7'] }, testIgnore: 'auth.spec.ts' },
   ],
-  webServer: {
-    command: 'pnpm build && pnpm preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      command: 'pnpm --filter @payflow/api start:e2e',
+      url: 'http://localhost:3100/health/ready',
+      timeout: 90_000,
+    },
+    {
+      command: 'pnpm build && pnpm preview --port 4173 --strictPort',
+      env: { VITE_API_URL: 'http://localhost:3100' },
+      url: 'http://localhost:4173',
+    },
+  ],
 });
