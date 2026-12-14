@@ -14,6 +14,7 @@ const env = parseEnv({
   DATABASE_URL: 'postgresql://u:p@localhost:1/db',
   REDIS_URL: 'redis://localhost:1',
   JWT_SECRET: 'x'.repeat(32),
+  DOCUMENT_ENCRYPTION_KEY: 'ab'.repeat(32),
 });
 
 describe('HealthController', () => {

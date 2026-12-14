@@ -1,11 +1,18 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
+import type { Role } from './api';
 import { useAuth, useUser } from './auth/auth-context';
 import { AuthProvider } from './auth/AuthProvider';
 import { SandboxBanner } from './components/SandboxBanner';
+import { CustomerPage } from './customers/CustomerPage';
+import { CustomersPage } from './customers/CustomersPage';
+import { InvoicePage } from './invoices/InvoicePage';
+import { InvoicesPage } from './invoices/InvoicesPage';
+import { NewInvoicePage } from './invoices/NewInvoicePage';
 import { AuthPage } from './pages/AuthPage';
 import { HomePage } from './pages/HomePage';
 import { StatusPage } from './pages/StatusPage';
 import { UsersPage } from './pages/UsersPage';
+import { ProductsPage } from './products/ProductsPage';
 import { AppShell } from './shell/AppShell';
 
 function SignedIn() {
@@ -21,8 +28,8 @@ function SignedOut() {
 }
 
 /** Só esconde a tela: quem de fato bloqueia é a API. */
-function AdminOnly() {
-  return useUser().role === 'administrator' ? <Outlet /> : <Navigate to="/" replace />;
+function Only({ roles }: { roles: Role[] }) {
+  return roles.includes(useUser().role) ? <Outlet /> : <Navigate to="/" replace />;
 }
 
 function WithSession() {
@@ -48,7 +55,15 @@ export function App() {
             </Route>
             <Route element={<SignedIn />}>
               <Route index element={<HomePage />} />
-              <Route element={<AdminOnly />}>
+              <Route path="/clientes" element={<CustomersPage />} />
+              <Route path="/clientes/:id" element={<CustomerPage />} />
+              <Route path="/produtos" element={<ProductsPage />} />
+              <Route path="/cobrancas" element={<InvoicesPage />} />
+              <Route path="/cobrancas/:id" element={<InvoicePage />} />
+              <Route element={<Only roles={['administrator', 'operator']} />}>
+                <Route path="/cobrancas/nova" element={<NewInvoicePage />} />
+              </Route>
+              <Route element={<Only roles={['administrator']} />}>
                 <Route path="/usuarios" element={<UsersPage />} />
               </Route>
             </Route>

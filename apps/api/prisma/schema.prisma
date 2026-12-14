@@ -19,6 +19,18 @@ enum UserStatus {
   inactive
 }
 
+enum ProductStatus {
+  active
+  inactive
+}
+
+/// "Vencida" não é guardada: é uma cobrança pendente cuja data já passou.
+enum InvoiceStatus {
+  pending
+  paid
+  canceled
+}
+
 model User {
   id            String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
   name          String
@@ -29,6 +41,7 @@ model User {
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
 
   @@map("users")
 }
@@ -48,4 +61,84 @@ model RefreshToken {
   @@index([userId])
   @@index([sessionId])
   @@map("refresh_tokens")
+}
+
+model Customer {
+  id                String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name              String
+  email             String
+  phone             String?
+  /// CPF ou CNPJ cifrado com AES-256-GCM (ver src/customers/document.ts).
+  documentEncrypted String    @map("document_encrypted")
+  archivedAt        DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  invoices          Invoice[]
+
+  @@index([name])
+  @@map("customers")
+}
+
+model Product {
+  id          String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name        String
+  description String        @default("")
+  priceCents  BigInt        @map("price_cents")
+  currency    String        @default("BRL") @db.Char(3)
+  status      ProductStatus @default(active)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  items       InvoiceItem[]
+
+  @@index([name])
+  @@map("products")
+}
+
+model Invoice {
+  id          String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  number      Int           @unique @default(autoincrement())
+  customerId  String        @map("customer_id") @db.Uuid
+  amountCents BigInt        @map("amount_cents")
+  currency    String        @default("BRL") @db.Char(3)
+  status      InvoiceStatus @default(pending)
+  dueAt       DateTime      @map("due_at") @db.Date
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  customer    Customer      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  items       InvoiceItem[]
+
+  @@index([customerId])
+  @@index([status, dueAt])
+  @@map("invoices")
+}
+
+/// Guarda o nome e o preço do momento da cobrança: mudar o produto não altera o passado.
+model InvoiceItem {
+  id             String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  invoiceId      String  @map("invoice_id") @db.Uuid
+  productId      String  @map("product_id") @db.Uuid
+  name           String
+  unitPriceCents BigInt  @map("unit_price_cents")
+  quantity       Int
+  invoice        Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([invoiceId, productId])
+  @@index([productId])
+  @@map("invoice_items")
+}
+
+model AuditLog {
+  id          String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  /// Nulo quando a ação vier do próprio sistema.
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  targetType  String   @map("target_type")
+  targetId    String   @map("target_id") @db.Uuid
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor       User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId])
+  @@map("audit_logs")
 }

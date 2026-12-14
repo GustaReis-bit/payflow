@@ -15,6 +15,7 @@
   --color-sandbox: #f4b942;
 
   --animate-flow: flow 1.6s linear infinite;
+  --animate-dialog: dialog 0.25s ease-out;
 }
 
 @keyframes flow {
@@ -23,7 +24,18 @@
   }
 }
 
+@keyframes dialog {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
   body {
     @apply bg-canvas text-ink font-sans antialiased;
   }
@@ -34,7 +46,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-flow {
+  .animate-flow,
+  .animate-dialog {
     animation: none;
   }
 }

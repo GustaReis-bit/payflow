@@ -3,9 +3,9 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ApiError } from '../api';
 import { useAuth } from '../auth/auth-context';
-import { Field } from '../auth/Field';
 import { FlowField } from '../auth/FlowField';
 import { Button } from '../components/Button';
+import { Field } from '../components/Field';
 
 const copy = {
   login: {

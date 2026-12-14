@@ -21,6 +21,9 @@ export function AppShell() {
 
   const links = [
     { to: '/', label: 'Início' },
+    { to: '/cobrancas', label: 'Cobranças' },
+    { to: '/clientes', label: 'Clientes' },
+    { to: '/produtos', label: 'Produtos' },
     ...(user.role === 'administrator' ? [{ to: '/usuarios', label: 'Usuários' }] : []),
     { to: '/status', label: 'Status' },
   ];
@@ -31,7 +34,7 @@ export function AppShell() {
         <p className="text-xl font-bold tracking-tight">PayFlow</p>
         <nav
           aria-label="Principal"
-          className="order-last flex w-full gap-6 sm:order-none sm:w-auto"
+          className="order-last flex w-full flex-wrap gap-x-6 lg:order-none lg:w-auto"
         >
           {links.map(({ to, label }) => (
             <NavLink
@@ -54,7 +57,7 @@ export function AppShell() {
           ))}
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-4">
-          <p className="text-muted hidden max-w-48 truncate md:block">{user.name}</p>
+          <p className="text-muted hidden max-w-40 truncate sm:block">{user.name}</p>
           <Button variant="quiet" onClick={() => logout().catch(() => setLogoutFailed(true))}>
             Sair
           </Button>

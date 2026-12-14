@@ -5,6 +5,7 @@ const valid = {
   DATABASE_URL: 'postgresql://user:segredo@localhost:5433/payflow',
   REDIS_URL: 'redis://localhost:6380',
   JWT_SECRET: 'x'.repeat(32),
+  DOCUMENT_ENCRYPTION_KEY: 'ab'.repeat(32),
 };
 
 describe('parseEnv', () => {

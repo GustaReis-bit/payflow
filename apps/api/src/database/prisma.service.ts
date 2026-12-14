@@ -10,7 +10,7 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     super({
       adapter: new PrismaPg({
         connectionString: env.DATABASE_URL,
-        connectionTimeoutMillis: 2000,
+        connectionTimeoutMillis: 5000,
       }),
     });
   }
