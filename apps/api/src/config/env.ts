@@ -6,6 +6,7 @@ const schema = z.object({
   WEB_ORIGIN: z.url({ protocol: /^https?$/ }).transform((url) => new URL(url).origin),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+  JWT_SECRET: z.string().min(32, 'use pelo menos 32 caracteres (openssl rand -hex 32)'),
 });
 
 export type Env = z.infer<typeof schema>;

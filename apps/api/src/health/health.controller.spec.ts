@@ -13,6 +13,7 @@ const env = parseEnv({
   WEB_ORIGIN: origin,
   DATABASE_URL: 'postgresql://u:p@localhost:1/db',
   REDIS_URL: 'redis://localhost:1',
+  JWT_SECRET: 'x'.repeat(32),
 });
 
 describe('HealthController', () => {
@@ -78,6 +79,8 @@ describe('HealthController', () => {
 
   it('publica o contrato OpenAPI', async () => {
     const { body } = await request(app.getHttpServer()).get('/docs-json').expect(200);
-    expect(Object.keys(body.paths)).toEqual(['/health/live', '/health/ready']);
+    expect(Object.keys(body.paths)).toEqual(
+      expect.arrayContaining(['/health/live', '/health/ready', '/auth/login', '/users']),
+    );
   });
 });
