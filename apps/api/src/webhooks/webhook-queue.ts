@@ -34,7 +34,8 @@ export class WebhookQueue implements OnApplicationShutdown {
   async scheduleReconcile(): Promise<void> {
     await this.queue.upsertJobScheduler(
       'reconcile',
-      { every: RECONCILE_EVERY_MS },
+      // Sem startDate, o BullMQ roda a primeira assim que o worker sobe, disputando com os testes.
+      { every: RECONCILE_EVERY_MS, startDate: Date.now() + RECONCILE_EVERY_MS },
       { name: 'reconcile', opts: { attempts: 1 } },
     );
   }
