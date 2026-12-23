@@ -7,6 +7,7 @@ prepareTestDatabase();
 Object.assign(process.env, {
   MERCADO_PAGO_API_URL: await new FakeMercadoPago().listen(3101),
   MERCADO_PAGO_ACCESS_TOKEN: 'token-do-gateway-simulado',
+  MERCADO_PAGO_WEBHOOK_SECRET: 'segredo-de-webhook-de-teste',
   API_PORT: '3100',
   WEB_ORIGIN: 'http://localhost:4173',
   ADMIN_NAME: 'Admin de Teste',
@@ -16,3 +17,4 @@ Object.assign(process.env, {
 // Falha se a conta já existir de uma execução anterior, e aí não há nada a fazer.
 spawnSync(process.execPath, ['dist/create-admin.js']);
 await import('../dist/main.js');
+await import('../dist/worker.js');

@@ -8,6 +8,7 @@ import { InvoicesModule } from './invoices/invoices.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { UsersModule } from './users/users.module.js';
+import { WebhooksModule } from './webhooks/webhooks.module.js';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { UsersModule } from './users/users.module.js';
     CustomersModule,
     ProductsModule,
     InvoicesModule,
+    WebhooksModule,
   ],
 })
 export class AppModule {}

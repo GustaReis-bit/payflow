@@ -31,6 +31,14 @@ enum InvoiceStatus {
   canceled
 }
 
+/// received: guardado e esperando o worker. ignored: assinado, mas não diz respeito a um PIX nosso.
+enum WebhookEventStatus {
+  received
+  processed
+  ignored
+  failed
+}
+
 enum PaymentStatus {
   pending
   approved
@@ -171,4 +179,26 @@ model AuditLog {
 
   @@index([targetType, targetId])
   @@map("audit_logs")
+}
+
+/// Cada notificação assinada que o Mercado Pago enviou. Guarda só o necessário para processar:
+/// o estado verdadeiro é sempre consultado no gateway, nunca lido do corpo da notificação.
+model WebhookEvent {
+  id          String             @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  /// Cabeçalho x-request-id: a mesma entrega repetida não vira um segundo evento.
+  requestId   String             @unique @map("request_id")
+  topic       String
+  action      String             @default("")
+  /// Id do recurso avisado, como o id da order.
+  resourceId  String             @map("resource_id")
+  liveMode    Boolean            @default(false) @map("live_mode")
+  status      WebhookEventStatus @default(received)
+  attempts    Int                @default(0)
+  lastError   String?            @map("last_error")
+  receivedAt  DateTime           @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt DateTime?          @map("processed_at") @db.Timestamptz(3)
+
+  @@index([status, receivedAt])
+  @@index([resourceId])
+  @@map("webhook_events")
 }
