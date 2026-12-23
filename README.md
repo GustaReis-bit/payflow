@@ -14,8 +14,12 @@ Projeto de portfólio: gestão de clientes, cobranças e pagamentos com gateway 
 - **Produtos:** preço em reais, com opção de desativar.
 - **Cobranças:** total calculado pela API, filtro por situação e histórico de cada ação.
 - **PIX em sandbox:** QR Code, código copia e cola e confirmação automática. Até agora foi testado com um Mercado Pago simulado; falta validar no sandbox real.
+- **Webhooks com fila:** o aviso do Mercado Pago tem a assinatura conferida, é guardado e processado por um worker separado, sem duplicar efeitos. A cada 5 minutos, uma reconciliação confere os PIX que seguem abertos.
+- **Painel de webhooks:** o administrator acompanha cada aviso, as tentativas e as falhas.
 - **API documentada:** Swagger, validação de entrada, CORS restrito e limite de tentativas no login.
 - **Status ao vivo:** página animada que mostra se a API, o Postgres e o Redis respondem.
+
+![Painel de webhooks com avisos processados, ignorados e com falha](docs/images/webhooks.png)
 
 ![Cobrança vencida, com os itens e o histórico](docs/images/cobranca.png)
 
@@ -42,7 +46,7 @@ Edite o `.env` antes de continuar:
 - Preencha `DOCUMENT_ENCRYPTION_KEY` com outro resultado de `openssl rand -hex 32`.
 - Preencha `ADMIN_NAME`, `ADMIN_EMAIL` e `ADMIN_PASSWORD` com os dados do primeiro administrator.
 
-O `MERCADO_PAGO_ACCESS_TOKEN` é opcional. Veja [como configurar o PIX](#pix-em-sandbox-opcional).
+O `MERCADO_PAGO_ACCESS_TOKEN` e a `MERCADO_PAGO_WEBHOOK_SECRET` são opcionais. Veja [como configurar o PIX](#pix-em-sandbox-opcional).
 
 > **Guarde uma cópia da `DOCUMENT_ENCRYPTION_KEY`.** Ela cifra os documentos dos clientes. Se você perder ou trocar a chave, os documentos já salvos não podem ser recuperados.
 
@@ -74,13 +78,22 @@ O Postgres usa a porta 5433 e o Redis a 6380, para não conflitar com instalaç�
 2. Copie o Access Token das credenciais **de teste** para `MERCADO_PAGO_ACCESS_TOKEN`, no `.env`.
 3. Reinicie o `pnpm dev`, abra uma cobrança pendente e clique em **Gerar PIX**.
 
+### Webhooks (opcional)
+
+Sem webhook, o PIX é confirmado enquanto a cobrança está aberta na tela e pela reconciliação a cada 5 minutos. Para receber os avisos na hora:
+
+1. Exponha a API local com um túnel HTTPS, como o [ngrok](https://ngrok.com/docs/getting-started/) (`ngrok http 3000`).
+2. Na aplicação do Mercado Pago, abra **Webhooks > Configurar notificações**, no modo de teste, e use `https://<seu-túnel>/webhooks/mercado-pago` com o evento **Order (Mercado Pago)**.
+3. Copie a **assinatura secreta** gerada pelo painel para `MERCADO_PAGO_WEBHOOK_SECRET`, no `.env`, e reinicie o `pnpm dev`.
+4. Use **Simular notificação** no painel e acompanhe o resultado em http://localhost:5173/webhooks.
+
 > **Nunca use o token de produção.** Ele tem o mesmo prefixo (`APP_USR`) do token de teste. A API cancela e bloqueia o PIX quando a resposta não traz um link de sandbox, mas essa checagem é uma segunda barreira.
 
 ## Comandos
 
 | Comando                 | O que faz                                           |
 | ----------------------- | --------------------------------------------------- |
-| `pnpm dev`              | Sobe a API e a interface com recarga automática     |
+| `pnpm dev`              | Sobe a API, o worker e a interface com recarga      |
 | `pnpm db:migrate`       | Aplica as migrations e atualiza o cliente do Prisma |
 | `pnpm admin:create`     | Cria o administrator definido no `.env`             |
 | `pnpm lint`             | Verifica o código com ESLint                        |
@@ -98,20 +111,20 @@ Na primeira vez, instale o navegador dos testes com `pnpm --filter @payflow/web 
 ## Estrutura
 
 ```
-apps/api    API NestJS e schema do Prisma
+apps/api    API NestJS, worker da fila e schema do Prisma
 apps/web    Interface React
 docs        Arquitetura e decisões técnicas
 ```
 
-Veja a [arquitetura](docs/architecture/visao-geral.md), a [segurança da autenticação](docs/security/autenticacao.md), a [proteção dos dados de clientes](docs/security/dados-de-clientes.md) e as decisões da [fundação](docs/decisions/0001-fundacao.md), da [autenticação](docs/decisions/0002-autenticacao.md), das [cobranças](docs/decisions/0003-cobrancas.md) e do [PIX](docs/decisions/0004-pix-em-sandbox.md).
+Veja a [arquitetura](docs/architecture/visao-geral.md), a [segurança da autenticação](docs/security/autenticacao.md), a [proteção dos dados de clientes](docs/security/dados-de-clientes.md) e as decisões da [fundação](docs/decisions/0001-fundacao.md), da [autenticação](docs/decisions/0002-autenticacao.md), das [cobranças](docs/decisions/0003-cobrancas.md), do [PIX](docs/decisions/0004-pix-em-sandbox.md) e dos [webhooks](docs/decisions/0005-webhooks-com-fila.md).
 
 ## Roadmap
 
 1. Fundação (concluída)
 2. Autenticação e papéis (concluída)
 3. Clientes, produtos e cobranças (concluída)
-4. **Gateway de pagamento em sandbox, com PIX** (esta fase)
-5. Webhooks com fila
+4. Gateway de pagamento em sandbox, com PIX (concluída)
+5. **Webhooks com fila** (esta fase)
 6. Dashboard
 7. Qualidade, segurança e acessibilidade
 8. Publicação do portfólio
