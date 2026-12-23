@@ -20,6 +20,8 @@ export class FakeMercadoPago {
   createBodies: string[] = [];
   /** Responde à próxima criação com este erro; com `afterCreating`, a order existe mesmo assim. */
   nextCreateError: { status: number; afterCreating?: boolean } | null = null;
+  /** Status de erro das próximas consultas de order, um por consulta. */
+  getErrors: number[] = [];
   ticketUrl = 'https://www.mercadopago.com.br/sandbox/payments/1/ticket';
   private byKey = new Map<string, FakeOrder>();
   private server: Server;
@@ -49,6 +51,7 @@ export class FakeMercadoPago {
     this.createKeys = [];
     this.createBodies = [];
     this.nextCreateError = null;
+    this.getErrors = [];
     this.ticketUrl = 'https://www.mercadopago.com.br/sandbox/payments/1/ticket';
   }
 
@@ -68,6 +71,8 @@ export class FakeMercadoPago {
     if (req.method === 'POST' && !key) return [400, failure('empty_required_header')];
     if (req.method === 'POST' && !id) return this.create(key, body);
 
+    const getError = req.method === 'GET' && this.getErrors.shift();
+    if (getError) return [getError, failure('erro_simulado')];
     const order = this.orders.get(id!);
     if (!order || resource !== 'orders') return [404, failure('order_not_found')];
     if (action === 'cancel') {

@@ -24,7 +24,12 @@ export function AppShell() {
     { to: '/cobrancas', label: 'Cobranças' },
     { to: '/clientes', label: 'Clientes' },
     { to: '/produtos', label: 'Produtos' },
-    ...(user.role === 'administrator' ? [{ to: '/usuarios', label: 'Usuários' }] : []),
+    ...(user.role === 'administrator'
+      ? [
+          { to: '/usuarios', label: 'Usuários' },
+          { to: '/webhooks', label: 'Webhooks' },
+        ]
+      : []),
     { to: '/status', label: 'Status' },
   ];
 

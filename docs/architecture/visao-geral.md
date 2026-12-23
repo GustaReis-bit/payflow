@@ -1,13 +1,17 @@
 # Visão geral da arquitetura
 
-O PayFlow é um monólito modular com uma única organização demonstrativa.
+O PayFlow é um monólito modular com uma única organização demonstrativa. O mesmo código roda em dois processos: a API (`main.ts`) e o worker da fila (`worker.ts`).
 
 ```mermaid
 flowchart LR
   web[Interface React] -->|HTTP e JSON| api[API NestJS]
   api -->|Prisma| pg[(PostgreSQL)]
-  api -->|ioredis| redis[(Redis)]
+  api -->|ioredis e BullMQ| redis[(Redis)]
   api -->|HTTPS| mp[Mercado Pago sandbox]
+  mp -->|webhook assinado| api
+  worker[Worker] -->|BullMQ| redis
+  worker -->|Prisma| pg
+  worker -->|HTTPS| mp
 ```
 
 ## Módulos da API
@@ -24,6 +28,7 @@ flowchart LR
 | `products`  | Produtos e preços                                                     |
 | `invoices`  | Cobranças, total, situação e cancelamento                             |
 | `payments`  | PIX: criação, consulta e cancelamento no gateway                      |
+| `webhooks`  | Recebe os avisos do Mercado Pago, a fila e o worker que os processa   |
 
 A função `recordAudit`, em `audit/`, grava cada mudança em `audit_logs` na mesma transação.
 
@@ -45,6 +50,7 @@ A função `recordAudit`, em `audit/`, grava cada mudança em `audit_logs` na me
 | `invoices`       | Cliente, total, vencimento e situação                 |
 | `invoice_items`  | Nome, preço e quantidade no momento da cobrança       |
 | `payments`       | Cada PIX gerado, com o código e a situação no gateway |
+| `webhook_events` | Cada aviso assinado recebido e o resultado no worker  |
 | `audit_logs`     | Quem fez o quê e quando, sem dados pessoais           |
 
 Os valores ficam em centavos, em colunas `BIGINT`. O banco recusa preço, quantidade ou total que não seja maior que zero.
@@ -80,10 +86,32 @@ sequenceDiagram
   A->>A: Confere tudo e marca como paga
 ```
 
+## Fluxo do webhook
+
+```mermaid
+sequenceDiagram
+  participant M as Mercado Pago (sandbox)
+  participant A as API
+  participant R as Redis (BullMQ)
+  participant K as Worker
+  M->>A: POST /webhooks/mercado-pago
+  A->>A: Confere x-signature
+  A->>A: Grava em webhook_events (uma vez por x-request-id)
+  A->>R: Enfileira o id do evento
+  A-->>M: 200
+  R->>K: Entrega o job
+  K->>M: Consulta a order
+  M-->>K: Situação, valor e referência
+  K->>K: Confere e atualiza o PIX e a cobrança
+```
+
+Se o Redis estiver fora, o evento continua no banco e a reconciliação o devolve à fila. Se o worker estiver parado, o job espera no Redis.
+
 ## Limitações atuais
 
 - Uma cobrança criada não pode ser editada: cancele e crie outra.
-- O pagamento só é confirmado com a cobrança aberta na tela de um operator ou administrator. Os webhooks da próxima fase resolvem isso.
+- Sem a chave dos webhooks, o pagamento é confirmado com a cobrança aberta na tela ou pela reconciliação, que roda a cada 5 minutos.
+- Os webhooks ainda não foram recebidos do Mercado Pago real: precisam de um túnel HTTPS e foram testados com notificações assinadas pelos testes.
 - A integração ainda não foi validada no sandbox real do Mercado Pago, só com um gateway simulado.
 - Não há estorno nem pagamento com cartão.
 - A busca por nome ou e-mail lê a tabela inteira, o que serve para o volume de uma demonstração.

@@ -14,6 +14,7 @@ import { StatusPage } from './pages/StatusPage';
 import { UsersPage } from './pages/UsersPage';
 import { ProductsPage } from './products/ProductsPage';
 import { AppShell } from './shell/AppShell';
+import { WebhooksPage } from './webhooks/WebhooksPage';
 
 function SignedIn() {
   const { user } = useAuth();
@@ -65,6 +66,7 @@ export function App() {
               </Route>
               <Route element={<Only roles={['administrator']} />}>
                 <Route path="/usuarios" element={<UsersPage />} />
+                <Route path="/webhooks" element={<WebhooksPage />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

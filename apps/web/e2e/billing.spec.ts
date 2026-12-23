@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { signatureFor } from '../../api/src/webhooks/signature';
 
 // Usa a API e o banco de testes reais (ver apps/api/test/e2e-server.js).
 const API = 'http://localhost:3100';
@@ -120,12 +121,30 @@ test('a tela confirma o pagamento sozinha quando o PIX é pago', async ({ page }
   await page.getByRole('button', { name: 'Gerar PIX' }).click();
   const code = await page.getByLabel('Código PIX copia e cola').inputValue();
 
-  await request.post(`http://127.0.0.1:3101/__pay/${code.replace('PIX-DE-TESTE-', '')}`);
+  const orderId = code.replace('PIX-DE-TESTE-', '');
+  await request.post(`http://127.0.0.1:3101/__pay/${orderId}`);
+  // O aviso que o Mercado Pago mandaria, assinado com a chave do servidor de testes.
+  const requestId = `e2e-${id}`;
+  const signature = signatureFor(
+    { dataId: orderId, requestId, ts: String(id) },
+    'segredo-de-webhook-de-teste',
+  );
+  const notified = await request.post(`${API}/webhooks/mercado-pago?data.id=${orderId}`, {
+    headers: { 'x-signature': signature, 'x-request-id': requestId },
+    data: { type: 'order', action: 'order.processed', data: { id: orderId } },
+  });
+  expect(notified.status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Pagamento confirmado', level: 2 })).toBeVisible({
     timeout: 10_000,
   });
   await expect(page.getByText('Paga', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancelar cobrança' })).toHaveCount(0);
+  await noSidewaysScroll(page);
+
+  await page.getByRole('link', { name: 'Webhooks' }).click();
+  await expect(heading(page)).toHaveText('Webhooks');
+  const event = page.getByRole('listitem').filter({ hasText: orderId });
+  await expect(event).toContainText('Processado', { timeout: 10_000 });
   await noSidewaysScroll(page);
 });
 

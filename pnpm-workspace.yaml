@@ -6,4 +6,5 @@ allowBuilds:
   '@prisma/engines': true # baixa o motor usado pelas migrations
   '@parcel/watcher': false
   '@scarf/scarf': false # telemetria do Swagger UI
+  msgpackr-extract: false # acelerador opcional do BullMQ; sem ele usa JavaScript puro
   prisma: false

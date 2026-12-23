@@ -21,6 +21,7 @@ export async function resetDatabase(prisma: PrismaService): Promise<void> {
   const [db] = await prisma.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`;
   if (db?.name !== 'payflow_test') throw new Error('Recusado: este não é o banco de testes');
   await prisma.auditLog.deleteMany();
+  await prisma.webhookEvent.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.invoiceItem.deleteMany();
   await prisma.invoice.deleteMany();

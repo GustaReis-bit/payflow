@@ -17,6 +17,8 @@ Use somente dados fictícios.
 
 O gateway recebe só o valor e um identificador interno. O pagador enviado é fictício e fixo.
 
+Dos webhooks, a API guarda só o tópico, a ação, o id da order e o `x-request-id`. O corpo da notificação não é guardado.
+
 ## Permissões
 
 Qualquer conta ativa consulta clientes, produtos e cobranças. Só operator e administrator criam ou alteram.

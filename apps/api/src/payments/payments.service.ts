@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { z } from 'zod';
 import { recordAudit } from '../audit/audit.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Payment, Prisma } from '../generated/prisma/client.js';
@@ -85,6 +86,43 @@ export class PaymentsService {
     const open = await this.findOpen(invoiceId);
     if (open?.gatewayOrderId) {
       await this.settle(open, await this.gateway.getOrder(open.gatewayOrderId));
+    }
+  }
+
+  /**
+   * Confere no gateway a order avisada por um webhook. O aviso só diz qual order olhar: a
+   * situação vem da consulta, então avisos repetidos, atrasados ou fora de ordem não mudam nada.
+   */
+  async syncOrder(orderId: string): Promise<'updated' | 'unknown'> {
+    const order = await this.gateway.getOrder(orderId);
+    const payment = await this.prisma.payment.findUnique({ where: { gatewayOrderId: order.id } });
+    if (payment) {
+      await this.settle(payment, order);
+      return 'updated';
+    }
+    // O aviso pode chegar antes de createPix gravar o id da order: tenta de novo mais tarde.
+    const ours = z.uuid().safeParse(order.reference).success
+      ? await this.prisma.payment.findUnique({ where: { id: order.reference } })
+      : null;
+    if (ours?.status === 'pending' && !ours.gatewayOrderId) {
+      throw new Error(`Order ${order.id} ainda não foi registrada`);
+    }
+    return 'unknown';
+  }
+
+  /** Reconciliação: confere no gateway cada PIX que continua aberto, mesmo sem webhook. */
+  async refreshOpen(): Promise<void> {
+    // shortcut: 100 por rodada, um de cada vez; paralelizar se houver muitos PIX abertos.
+    const open = await this.prisma.payment.findMany({
+      where: { status: 'pending', gatewayOrderId: { not: null } },
+      select: { invoiceId: true },
+      orderBy: { createdAt: 'asc' },
+      take: 100,
+    });
+    for (const { invoiceId } of open) {
+      await this.refresh(invoiceId).catch((error: unknown) =>
+        this.logger.warn(`Reconciliação da cobrança ${invoiceId} falhou: ${String(error)}`),
+      );
     }
   }
 
