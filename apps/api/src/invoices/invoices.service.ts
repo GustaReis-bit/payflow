@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { recordAudit } from '../audit/audit.js';
+import { toCsv } from '../common/csv.js';
 import { toDate, toDay, today } from '../common/dates.js';
 import { PAGE_SIZE, pageArgs, type Page } from '../common/pagination.js';
 import { PrismaService } from '../database/prisma.service.js';
@@ -13,10 +14,20 @@ import type { Invoice, Prisma } from '../generated/prisma/client.js';
 import type {
   CreateInvoiceInput,
   DisplayStatus,
+  ExportInvoicesQuery,
   InvoiceDetailView,
   InvoiceView,
   ListInvoicesQuery,
 } from './invoice.schemas.js';
+
+/** shortcut: corta em 10 mil linhas; paginar a exportação se um dia passar disso. */
+const EXPORT_LIMIT = 10_000;
+const statusLabel: Record<DisplayStatus, string> = {
+  pending: 'Pendente',
+  overdue: 'Vencida',
+  paid: 'Paga',
+  canceled: 'Cancelada',
+};
 
 const customer = { select: { id: true, name: true } };
 
@@ -59,6 +70,30 @@ export class InvoicesService {
       this.prisma.invoice.count({ where }),
     ]);
     return { items: invoices.map(toView), total, page, pageSize: PAGE_SIZE };
+  }
+
+  /** Planilha das cobranças filtradas. Sem documento nem contato do cliente. */
+  async exportCsv({ status, customerId }: ExportInvoicesQuery): Promise<string> {
+    const invoices = await this.prisma.invoice.findMany({
+      where: { ...statusFilter(status), customerId },
+      include: { customer },
+      orderBy: { number: 'desc' },
+      take: EXPORT_LIMIT,
+    });
+    const rows = invoices
+      .map(toView)
+      .map((invoice) => [
+        invoice.number,
+        invoice.customer.name,
+        statusLabel[invoice.status],
+        (invoice.amountCents / 100).toFixed(2).replace('.', ','),
+        invoice.dueAt,
+        invoice.createdAt.slice(0, 10),
+      ]);
+    return toCsv([
+      ['Número', 'Cliente', 'Situação', 'Valor (R$)', 'Vencimento', 'Criada em'],
+      ...rows,
+    ]);
   }
 
   async get(id: string): Promise<InvoiceDetailView> {

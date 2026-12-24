@@ -38,6 +38,9 @@ export const listInvoicesSchema = z.object({
   customerId: idSchema.optional(),
 });
 
+export const exportInvoicesSchema = listInvoicesSchema.omit({ page: true });
+export type ExportInvoicesQuery = z.output<typeof exportInvoicesSchema>;
+
 export const invoiceSchema = z.object({
   id: z.uuid(),
   number: z.int(),
