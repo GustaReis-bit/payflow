@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Param, Post, Query } from '@nestjs/common';
 import {
   ApiBadGatewayResponse,
   ApiBadRequestResponse,
@@ -8,6 +8,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiProduces,
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -17,10 +18,12 @@ import { PaymentsService } from '../payments/payments.service.js';
 import type { PublicUser } from '../users/user.schemas.js';
 import {
   createInvoiceSchema,
+  exportInvoicesSchema,
   invoiceDetailSchema,
   invoicePageSchema,
   listInvoicesSchema,
   type CreateInvoiceInput,
+  type ExportInvoicesQuery,
   type InvoiceDetailView,
   type InvoiceView,
   type ListInvoicesQuery,
@@ -43,6 +46,18 @@ export class InvoicesController {
     @Query({ schema: listInvoicesSchema }) query: ListInvoicesQuery,
   ): Promise<Page<InvoiceView>> {
     return this.invoices.list(query);
+  }
+
+  // Antes de ':id', para "export.csv" não ser lido como um id.
+  @Get('export.csv')
+  @Roles('administrator', 'operator')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="cobrancas.csv"')
+  @ApiOperation({ summary: 'Exporta as cobranças filtradas em CSV (até 10 mil linhas)' })
+  @ApiProduces('text/csv')
+  @ApiOkResponse({ description: 'Planilha com ponto e vírgula, no padrão do Excel em português' })
+  exportCsv(@Query({ schema: exportInvoicesSchema }) query: ExportInvoicesQuery): Promise<string> {
+    return this.invoices.exportCsv(query);
   }
 
   @Get(':id')

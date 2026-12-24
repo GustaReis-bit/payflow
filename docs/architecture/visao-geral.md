@@ -28,6 +28,7 @@ flowchart LR
 | `products`  | Produtos e preços                                                     |
 | `invoices`  | Cobranças, total, situação e cancelamento                             |
 | `payments`  | PIX: criação, consulta e cancelamento no gateway                      |
+| `dashboard` | Indicadores agregados no Postgres para o painel do Início             |
 | `webhooks`  | Recebe os avisos do Mercado Pago, a fila e o worker que os processa   |
 
 A função `recordAudit`, em `audit/`, grava cada mudança em `audit_logs` na mesma transação.

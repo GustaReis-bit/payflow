@@ -146,6 +146,29 @@ test('a tela confirma o pagamento sozinha quando o PIX é pago', async ({ page }
   const event = page.getByRole('listitem').filter({ hasText: orderId });
   await expect(event).toContainText('Processado', { timeout: 10_000 });
   await noSidewaysScroll(page);
+
+  // O painel do Início já conta o pagamento; a cliente aparece no ranking do período.
+  await page.getByRole('link', { name: 'Início' }).click();
+  await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
+  await page.getByText('Filtrar por cliente').click();
+  await page.getByRole('searchbox', { name: 'Buscar cliente' }).fill(`Oficina ${id}`);
+  await page.getByRole('button', { name: new RegExp(`Oficina ${id}`) }).click();
+  await expect(page.getByText('Cliente:')).toContainText(`Oficina ${id}`);
+  await expect(page.getByRole('listitem').filter({ hasText: `Oficina ${id}` })).toContainText(
+    '50,00',
+  );
+  const received = page.getByRole('definition').filter({ hasText: 'R$' }).first();
+  await expect(received).toContainText('50,00');
+  await noSidewaysScroll(page);
+
+  await page.getByRole('link', { name: 'Cobranças' }).click();
+  await page.getByRole('button', { name: 'Pagas' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar CSV' }).click();
+  const csv = await (await download).createReadStream();
+  let text = '';
+  for await (const chunk of csv) text += String(chunk);
+  expect(text).toContain(`Oficina ${id};Paga;50,00`);
 });
 
 test('leitor consulta, mas não vê ações de mudança', async ({ page }) => {

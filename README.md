@@ -4,7 +4,7 @@ Projeto de portfólio: gestão de clientes, cobranças e pagamentos com gateway 
 
 > **Ambiente de testes (sandbox).** O projeto usa dados fictícios e não processa pagamentos reais. Ele não é um produto comercial nem está pronto para operação financeira.
 
-![Cobrança com o QR Code do PIX de teste e o histórico em linha do tempo](docs/images/pix.png)
+![Painel do Início com recebido, emitido, em aberto e vencido, gráfico por dia e clientes que mais pagaram](docs/images/dashboard.png)
 
 ## O que já funciona
 
@@ -15,9 +15,13 @@ Projeto de portfólio: gestão de clientes, cobranças e pagamentos com gateway 
 - **Cobranças:** total calculado pela API, filtro por situação e histórico de cada ação.
 - **PIX em sandbox:** QR Code, código copia e cola e confirmação automática. Até agora foi testado com um Mercado Pago simulado; falta validar no sandbox real.
 - **Webhooks com fila:** o aviso do Mercado Pago tem a assinatura conferida, é guardado e processado por um worker separado, sem duplicar efeitos. A cada 5 minutos, uma reconciliação confere os PIX que seguem abertos.
+- **Dashboard:** recebido, emitido, em aberto e vencido, gráfico por dia, conversão do PIX e clientes que mais pagaram, com filtro por período e cliente. Tudo calculado no banco.
+- **Exportação CSV:** as cobranças filtradas, no formato do Excel em português e sem dados de contato.
 - **Painel de webhooks:** o administrator acompanha cada aviso, as tentativas e as falhas.
 - **API documentada:** Swagger, validação de entrada, CORS restrito e limite de tentativas no login.
 - **Status ao vivo:** página animada que mostra se a API, o Postgres e o Redis respondem.
+
+![Cobrança com o QR Code do PIX de teste e o histórico em linha do tempo](docs/images/pix.png)
 
 ![Painel de webhooks com avisos processados, ignorados e com falha](docs/images/webhooks.png)
 
@@ -116,7 +120,7 @@ apps/web    Interface React
 docs        Arquitetura e decisões técnicas
 ```
 
-Veja a [arquitetura](docs/architecture/visao-geral.md), a [segurança da autenticação](docs/security/autenticacao.md), a [proteção dos dados de clientes](docs/security/dados-de-clientes.md) e as decisões da [fundação](docs/decisions/0001-fundacao.md), da [autenticação](docs/decisions/0002-autenticacao.md), das [cobranças](docs/decisions/0003-cobrancas.md), do [PIX](docs/decisions/0004-pix-em-sandbox.md) e dos [webhooks](docs/decisions/0005-webhooks-com-fila.md).
+Veja a [arquitetura](docs/architecture/visao-geral.md), a [segurança da autenticação](docs/security/autenticacao.md), a [proteção dos dados de clientes](docs/security/dados-de-clientes.md) e as decisões da [fundação](docs/decisions/0001-fundacao.md), da [autenticação](docs/decisions/0002-autenticacao.md), das [cobranças](docs/decisions/0003-cobrancas.md), do [PIX](docs/decisions/0004-pix-em-sandbox.md), dos [webhooks](docs/decisions/0005-webhooks-com-fila.md) e do [dashboard](docs/decisions/0006-dashboard.md).
 
 ## Roadmap
 
@@ -124,7 +128,7 @@ Veja a [arquitetura](docs/architecture/visao-geral.md), a [segurança da autenti
 2. Autenticação e papéis (concluída)
 3. Clientes, produtos e cobranças (concluída)
 4. Gateway de pagamento em sandbox, com PIX (concluída)
-5. **Webhooks com fila** (esta fase)
-6. Dashboard
+5. Webhooks com fila (concluída)
+6. **Dashboard** (esta fase)
 7. Qualidade, segurança e acessibilidade
 8. Publicação do portfólio

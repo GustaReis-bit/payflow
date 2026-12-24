@@ -33,6 +33,9 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     },
   );
   if (response.status === 204) return undefined as T;
+  if (response.ok && response.headers.get('content-type')?.startsWith('text/csv')) {
+    return (await response.text()) as T;
+  }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new ApiError(response.status, body.message ?? 'Algo deu errado.', body.errors);
