@@ -6,6 +6,9 @@ const schema = z.object({
   WEB_ORIGIN: z.url({ protocol: /^https?$/ }).transform((url) => new URL(url).origin),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+  // Cadastros e logins por minuto, por endereço. Os testes de interface aumentam, porque
+  // todos os navegadores deles vêm do mesmo endereço.
+  AUTH_RATE_LIMIT: z.coerce.number().int().min(1).default(10),
   JWT_SECRET: z.string().min(32, 'use pelo menos 32 caracteres (openssl rand -hex 32)'),
   DOCUMENT_ENCRYPTION_KEY: z
     .string()
