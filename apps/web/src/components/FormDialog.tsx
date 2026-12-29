@@ -17,8 +17,13 @@ export function FormDialog({ title, submitLabel, form, onClose, children }: Form
 
   useEffect(() => {
     const element = dialog.current;
+    // A janela sai do DOM ao fechar, e aí o navegador não devolve o foco: devolvemos aqui.
+    const opener = document.activeElement as HTMLElement | null;
     element?.showModal();
-    return () => element?.close();
+    return () => {
+      element?.close();
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
 
   useEffect(() => {
