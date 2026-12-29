@@ -20,9 +20,12 @@ import { AuthService } from './auth.service.js';
       }),
     }),
     // shortcut: contador na memória de uma instância, usar o Redis se a API tiver réplicas.
-    ThrottlerModule.forRoot({
-      throttlers: [{ ttl: 60_000, limit: 10 }],
-      errorMessage: 'Muitas tentativas. Espere um minuto e tente de novo.',
+    ThrottlerModule.forRootAsync({
+      inject: [ENV],
+      useFactory: (env: Env) => ({
+        throttlers: [{ ttl: 60_000, limit: env.AUTH_RATE_LIMIT }],
+        errorMessage: 'Muitas tentativas. Espere um minuto e tente de novo.',
+      }),
     }),
   ],
   controllers: [AuthController],

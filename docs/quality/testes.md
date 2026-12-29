@@ -31,7 +31,7 @@ Três suítes, do mais rápido para o mais completo. Todas rodam no CI a cada PR
 
 ## Testes instáveis
 
-Na máquina de desenvolvimento, com navegador e editor abertos, 4 processos do Playwright ao mesmo tempo deixavam a API sem responder dentro dos 5 s de espera. Por isso o `playwright.config.ts` usa 2 workers fora do CI. Se um teste falhar só às vezes, rode com `--trace retain-on-failure` e abra o trace com `pnpm --filter @payflow/web exec playwright show-trace`.
+Na máquina de desenvolvimento, com navegador e editor abertos, 4 processos do Playwright ao mesmo tempo deixavam a API sem responder dentro dos 5 s de espera. Por isso o `playwright.config.ts` usa 2 workers fora do CI. Todos os navegadores dos testes vêm do mesmo endereço, então o servidor dos testes de interface sobe com `AUTH_RATE_LIMIT=1000`; o limite padrão, de 10 por minuto, é testado na integração. Se um teste falhar só às vezes, rode com `--trace retain-on-failure` e abra o trace com `pnpm --filter @payflow/web exec playwright show-trace`.
 
 ## Revisão de segurança (Fase 7)
 
