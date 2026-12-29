@@ -139,6 +139,15 @@ describe('Clientes, produtos e cobranças', () => {
       ]);
     });
 
+    it('cobranças criadas ao mesmo tempo recebem números diferentes', async () => {
+      const product = await createProduct();
+      const invoices = await Promise.all(
+        Array.from({ length: 20 }, () => createInvoice([{ productId: product.id, quantity: 1 }])),
+      );
+      const numbers = invoices.map((invoice) => invoice.number);
+      expect(new Set(numbers).size).toBe(20);
+    });
+
     it('soma o maior valor aceito sem perder centavos', async () => {
       const products = await Promise.all(
         Array.from({ length: 50 }, (_, i) =>

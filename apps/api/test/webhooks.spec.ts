@@ -158,6 +158,33 @@ describe('webhooks do Mercado Pago', () => {
     expect(await paidAudits()).toBe(1);
   });
 
+  it.each(['processed', 'action_required'])(
+    'aviso, atualização da tela e cancelamento juntos terminam num estado coerente (order %s)',
+    async (orderStatus) => {
+      const orderId = await openPix();
+      if (orderStatus === 'processed') mercadoPago.set(orderId, 'processed', 'accredited');
+      const post = (path: string) =>
+        request(app.getHttpServer())
+          .post(`/invoices/${invoiceId}/${path}`)
+          .set('Authorization', `Bearer ${operator}`);
+      await Promise.all([notify(orderId), post('pix/refresh'), post('cancel'), notify(orderId)]);
+      await settled();
+
+      const status = await invoiceStatus();
+      const payments = await prisma.payment.findMany({ where: { invoiceId } });
+      // Pago: o PIX foi aprovado uma vez só. Cancelado: nenhum PIX aprovado nem aberto.
+      if (orderStatus === 'processed') {
+        expect(status).toBe('paid');
+        expect(payments.map((p) => p.status)).toEqual(['approved']);
+        expect(await paidAudits()).toBe(1);
+      } else {
+        expect(status).toBe('canceled');
+        expect(payments.map((p) => p.status)).toEqual(['canceled']);
+        expect(await paidAudits()).toBe(0);
+      }
+    },
+  );
+
   it('tenta de novo quando o gateway falha e para quando ele recusa', async () => {
     const orderId = await openPix();
     mercadoPago.set(orderId, 'processed', 'accredited');

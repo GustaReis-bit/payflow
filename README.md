@@ -105,10 +105,11 @@ Sem webhook, o PIX é confirmado enquanto a cobrança está aberta na tela e pel
 | `pnpm typecheck`        | Verifica os tipos                                   |
 | `pnpm test`             | Testes da API, sem Docker                           |
 | `pnpm test:integration` | Testes com Postgres e Redis reais (exige o Docker)  |
+| `pnpm test:coverage`    | Os mesmos, com relatório e mínimo de cobertura      |
 | `pnpm test:e2e`         | Testes no navegador com a API real (exige o Docker) |
 | `pnpm build`            | Gera a versão de produção                           |
 
-Os testes com Docker usam um banco separado, o `payflow_test`, e não tocam nos seus dados.
+O [guia dos testes](docs/quality/testes.md) explica o que cada suíte cobre. Os testes com Docker usam um banco separado, o `payflow_test`, e não tocam nos seus dados.
 
 Na primeira vez, instale o navegador dos testes com `pnpm --filter @payflow/web exec playwright install chromium`.
 
@@ -129,6 +130,6 @@ Veja a [arquitetura](docs/architecture/visao-geral.md), a [segurança da autenti
 3. Clientes, produtos e cobranças (concluída)
 4. Gateway de pagamento em sandbox, com PIX (concluída)
 5. Webhooks com fila (concluída)
-6. **Dashboard** (esta fase)
-7. Qualidade, segurança e acessibilidade
+6. Dashboard (concluída)
+7. **Qualidade, segurança e acessibilidade** (esta fase)
 8. Publicação do portfólio
