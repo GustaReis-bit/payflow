@@ -12,7 +12,7 @@ import { signatureFor } from '../src/webhooks/signature.js';
 import { WebhookQueue } from '../src/webhooks/webhook-queue.js';
 import { WorkerModule } from '../src/webhooks/webhook-worker.js';
 import { WebhooksService } from '../src/webhooks/webhooks.service.js';
-import { FakeMercadoPago } from './fake-mercado-pago.js';
+import { FakeMercadoPago } from '../src/demo/fake-mercado-pago.js';
 import { password, resetDatabase, startApp } from './support.js';
 
 const secret = 'segredo-de-webhook-de-teste';

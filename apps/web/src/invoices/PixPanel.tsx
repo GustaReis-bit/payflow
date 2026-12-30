@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
+import { DEMO_MODE } from '../api';
 import { useAuth, useUser } from '../auth/auth-context';
 import { Button } from '../components/Button';
 import { useSubmit } from '../use-submit';
@@ -66,6 +67,7 @@ export function PixPanel({ invoice, onChange }: PixPanelProps) {
                 ? 'Não foi possível consultar o Mercado Pago agora. Tentando de novo.'
                 : 'A confirmação aparece aqui sozinha.'}
             </p>
+            {DEMO_MODE && canEdit && <SimulatePayment invoiceId={id} />}
           </div>
         </motion.div>
       ) : (
@@ -73,7 +75,9 @@ export function PixPanel({ invoice, onChange }: PixPanelProps) {
           <p className="text-muted mt-2">
             {pix?.status === 'expired' || qrCode
               ? 'O PIX anterior expirou. Gere outro para receber esta cobrança.'
-              : 'Gere um QR Code no sandbox do Mercado Pago. Nenhum valor real é cobrado.'}
+              : DEMO_MODE
+                ? 'Gere um QR Code no Mercado Pago simulado. Nenhum valor real é cobrado.'
+                : 'Gere um QR Code no sandbox do Mercado Pago. Nenhum valor real é cobrado.'}
           </p>
           <Button onClick={form.submit} aria-disabled={form.sending} className="mt-5">
             {form.sending ? 'Gerando PIX' : pix ? 'Gerar novo PIX' : 'Gerar PIX'}
@@ -86,6 +90,40 @@ export function PixPanel({ invoice, onChange }: PixPanelProps) {
         </>
       )}
     </section>
+  );
+}
+
+/** Faz o papel do aplicativo do banco. A tela muda só quando a API confirma o pagamento. */
+function SimulatePayment({ invoiceId }: { invoiceId: string }) {
+  const { call } = useAuth();
+  const [sent, setSent] = useState(false);
+  const form = useSubmit(async () => {
+    if (sent) return;
+    await call(`/invoices/${invoiceId}/pix/simulate-payment`, { method: 'POST' });
+    setSent(true);
+  });
+
+  return (
+    <div className="border-line mt-5 border-t pt-5">
+      <Button
+        variant="quiet"
+        onClick={form.submit}
+        aria-disabled={form.sending || sent}
+        className="px-5"
+      >
+        {form.sending ? 'Pagando' : 'Simular pagamento'}
+      </Button>
+      <p role="status" className="text-muted mt-2 text-sm">
+        {sent
+          ? 'Pagamento simulado. Aguardando o aviso do Mercado Pago simulado.'
+          : 'Demonstração: paga este PIX no Mercado Pago simulado.'}
+      </p>
+      {form.message && (
+        <p role="alert" className="text-down mt-2">
+          {form.message}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -152,7 +190,11 @@ function Paid() {
       </svg>
       <div>
         <h2 className="text-2xl font-semibold">Pagamento confirmado</h2>
-        <p className="text-muted mt-1">Confirmado pelo Mercado Pago, em ambiente de testes.</p>
+        <p className="text-muted mt-1">
+          {DEMO_MODE
+            ? 'Confirmado pelo Mercado Pago simulado, na demonstração.'
+            : 'Confirmado pelo Mercado Pago, em ambiente de testes.'}
+        </p>
       </div>
     </section>
   );

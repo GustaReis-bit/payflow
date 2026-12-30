@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { Logger, type INestApplication, type LoggerService } from '@nestjs/common';
 import request from 'supertest';
 import { PrismaService } from '../src/database/prisma.service.js';
-import { FakeMercadoPago } from './fake-mercado-pago.js';
+import { FakeMercadoPago } from '../src/demo/fake-mercado-pago.js';
 import { resetDatabase, startApp } from './support.js';
 
 describe('cabeçalhos, CORS e logs', () => {

@@ -30,6 +30,7 @@ flowchart LR
 | `payments`  | PIX: criação, consulta e cancelamento no gateway                      |
 | `dashboard` | Indicadores agregados no Postgres para o painel do Início             |
 | `webhooks`  | Recebe os avisos do Mercado Pago, a fila e o worker que os processa   |
+| `demo`      | Mercado Pago simulado e botão de simular pagamento (só no modo demo)  |
 
 A função `recordAudit`, em `audit/`, grava cada mudança em `audit_logs` na mesma transação.
 
@@ -112,8 +113,7 @@ Se o Redis estiver fora, o evento continua no banco e a reconciliação o devolv
 
 - Uma cobrança criada não pode ser editada: cancele e crie outra.
 - Sem a chave dos webhooks, o pagamento é confirmado com a cobrança aberta na tela ou pela reconciliação, que roda a cada 5 minutos.
-- Os webhooks ainda não foram recebidos do Mercado Pago real: precisam de um túnel HTTPS e foram testados com notificações assinadas pelos testes.
-- A integração ainda não foi validada no sandbox real do Mercado Pago, só com um gateway simulado.
+- A integração não foi validada no sandbox real do Mercado Pago, só com o gateway simulado ([decisão 0007](../decisions/0007-modo-demonstracao.md)). Os webhooks também nunca vieram do Mercado Pago real.
 - Não há estorno nem pagamento com cartão.
 - A busca por nome ou e-mail lê a tabela inteira, o que serve para o volume de uma demonstração.
 - O limite de tentativas fica na memória da API. Ele vale para uma instância e zera quando ela reinicia.

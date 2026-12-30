@@ -171,6 +171,39 @@ test('a tela confirma o pagamento sozinha quando o PIX é pago', async ({ page }
   expect(text).toContain(`Oficina ${id};Paga;50,00`);
 });
 
+test('na demonstração, o botão Simular pagamento confirma o PIX pelo webhook', async ({ page }) => {
+  const id = Date.now();
+  const { request } = page;
+  const login = await request.post(`${API}/auth/login`, {
+    data: { email: 'admin@example.com', password },
+  });
+  const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+  const create = async (path: string, data: object) =>
+    (await request.post(`${API}${path}`, { headers, data })).json();
+  const customer = await create('/customers', {
+    name: `Livraria ${id}`,
+    email: `livraria-${id}@example.com`,
+    document: '529.982.247-25',
+  });
+  const product = await create('/products', { name: `Livro ${id}`, priceCents: 4590 });
+  const invoice = await create('/invoices', {
+    customerId: customer.id,
+    dueAt: '2100-01-01',
+    items: [{ productId: product.id, quantity: 1 }],
+  });
+
+  await page.goto(`/cobrancas/${invoice.id}`);
+  await expect(page.getByText('Mercado Pago simulado')).toBeVisible();
+  await page.getByRole('button', { name: 'Gerar PIX' }).click();
+  await page.getByRole('button', { name: 'Simular pagamento' }).click();
+  await expect(page.getByRole('heading', { name: 'Pagamento confirmado', level: 2 })).toBeVisible({
+    timeout: 10_000,
+  });
+  await page.getByRole('link', { name: 'Webhooks' }).click();
+  const orderEvent = page.getByRole('listitem').filter({ hasText: 'Processado' });
+  await expect(orderEvent.first()).toBeVisible();
+});
+
 test('leitor consulta, mas não vê ações de mudança', async ({ page }) => {
   await page.goto('/criar-conta');
   await page.getByLabel('Nome').fill('Lia');

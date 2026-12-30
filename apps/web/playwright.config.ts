@@ -21,7 +21,7 @@ export default defineConfig({
     },
     {
       command: 'pnpm build && pnpm preview --port 4173 --strictPort',
-      env: { VITE_API_URL: 'http://localhost:3100' },
+      env: { VITE_API_URL: 'http://localhost:3100', VITE_DEMO_MODE: 'true' },
       url: 'http://localhost:4173',
     },
   ],

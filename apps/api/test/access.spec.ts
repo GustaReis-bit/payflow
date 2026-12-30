@@ -42,6 +42,7 @@ const expected: Record<string, Access> = {
   'POST /invoices/:id/pix': staff,
   'POST /invoices/:id/pix/refresh': staff,
   'POST /invoices/:id/cancel': staff,
+  'POST /invoices/:id/pix/simulate-payment': staff,
   'GET /dashboard': everyone,
 };
 

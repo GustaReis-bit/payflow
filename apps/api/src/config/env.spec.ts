@@ -26,4 +26,14 @@ describe('parseEnv', () => {
     expect(parse).toThrow('DATABASE_URL');
     expect(parse).not.toThrow('segredo');
   });
+
+  it('só liga o modo demonstração fora de produção e com o Mercado Pago simulado', () => {
+    const demo = { ...valid, DEMO_MODE: 'true', MERCADO_PAGO_API_URL: 'http://127.0.0.1:3102' };
+    expect(parseEnv(demo).DEMO_MODE).toBe(true);
+    expect(parseEnv(valid).DEMO_MODE).toBe(false);
+    expect(() => parseEnv({ ...demo, NODE_ENV: 'production' })).toThrow('DEMO_MODE');
+    expect(() =>
+      parseEnv({ ...demo, MERCADO_PAGO_API_URL: 'https://api.mercadopago.com' }),
+    ).toThrow('MERCADO_PAGO_API_URL');
+  });
 });
