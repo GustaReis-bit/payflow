@@ -39,11 +39,11 @@ O nome `APRO` faz o sandbox aprovar o PIX sozinho, sem ninguém pagar. Os dados 
 
 ## Testes com gateway simulado
 
-`test/fake-mercado-pago.ts` imita a Orders API por HTTP, então o adaptador real é testado sem credencial nem internet.
+`src/demo/fake-mercado-pago.ts` imita a Orders API por HTTP, então o adaptador real é testado sem credencial nem internet. Ele também é a base do [modo demonstração](0007-modo-demonstracao.md).
 
 ## Pendente: validar no sandbox real
 
-O adaptador segue a documentação, mas ainda não rodou com uma credencial de teste. Falta confirmar:
+O adaptador segue a documentação, mas nunca rodou com uma credencial de teste: o projeto foi concluído sem conta no Mercado Pago ([decisão 0007](0007-modo-demonstracao.md)). Quem quiser validar precisa confirmar:
 
 - se o link do pagamento contém mesmo `/sandbox/`; se não contiver, a barreira bloqueia todo PIX até ser ajustada;
 - se o pagador fictício e a validade de 60 minutos são aceitos;

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm -r --parallel dev",
+    "dev:demo": "DEMO_MODE=true VITE_DEMO_MODE=true MERCADO_PAGO_API_URL=http://127.0.0.1:3102 MERCADO_PAGO_ACCESS_TOKEN=token-da-demonstracao MERCADO_PAGO_WEBHOOK_SECRET=segredo-da-demonstracao pnpm dev",
     "build": "pnpm -r build",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
