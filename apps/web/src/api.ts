@@ -1,4 +1,6 @@
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+/** Ligado pelo pnpm dev:demo. A API recusa a simulação quando o modo dela está desligado. */
+export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
 
 export type Role = 'administrator' | 'operator' | 'viewer';
 export interface User {
