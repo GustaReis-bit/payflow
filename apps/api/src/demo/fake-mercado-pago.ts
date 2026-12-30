@@ -10,8 +10,8 @@ interface FakeOrder {
 }
 
 /**
- * Mercado Pago simulado, no formato da documentação da Orders API.
- * Roda direto no Node, sem compilar: use só sintaxe TypeScript que possa ser removida.
+ * Mercado Pago simulado, no formato da documentação da Orders API. Usado pelos testes e pelo
+ * modo demonstração (pnpm dev:demo); nunca fala com o Mercado Pago de verdade.
  */
 export class FakeMercadoPago {
   orders = new Map<string, FakeOrder>();

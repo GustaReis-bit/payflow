@@ -6,7 +6,7 @@ import { toDate, today } from '../src/common/dates.js';
 import { PrismaService } from '../src/database/prisma.service.js';
 import type { Role } from '../src/generated/prisma/enums.js';
 import { UsersService } from '../src/users/users.service.js';
-import { FakeMercadoPago } from './fake-mercado-pago.js';
+import { FakeMercadoPago } from '../src/demo/fake-mercado-pago.js';
 import { password, resetDatabase, startApp } from './support.js';
 
 describe('PIX', () => {
